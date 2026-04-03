@@ -1,7 +1,36 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from werkzeug.security import generate_password_hash, check_password_hash
+import pymysql
+import time
+from functools import wraps
 import os
 from dotenv import load_dotenv
 
 load_dotenv() # Load from .env if present
+
+app = Flask(__name__)
+# Enable CORS so the React frontend can talk to this backend
+CORS(app)
+
+# In-memory store to track IPs to prevent double-calling/spam (Security)
+request_history = {}
+
+def secure_rate_limit(seconds):
+    def decorator(f):
+        @wraps(f)
+        def wrapped(*args, **kwargs):
+            ip = request.remote_addr
+            now = time.time()
+            
+            # If IP made a request less than X seconds ago, reject it
+            if ip in request_history and now - request_history[ip] < seconds:
+                return jsonify({"success": False, "message": "Too many requests. Please wait a moment."}), 429
+                
+            request_history[ip] = now
+            return f(*args, **kwargs)
+        return wrapped
+    return decorator
 
 def get_db_connection():
     # Use environment variables for cloud, fallback to localhost/root for XAMPP
