@@ -9,17 +9,37 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [isAuthenticating, setIsAuthenticating] = useState(false);
     const [authSuccess, setAuthSuccess] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
         setIsAuthenticating(true);
+        setErrorMsg('');
 
-        setTimeout(() => {
-            setAuthSuccess(true);
-            setTimeout(() => {
-                navigate('/inventory');
-            }, 800);
-        }, 1500);
+        try {
+            const res = await fetch("http://192.168.1.186:5000/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success) {
+                setAuthSuccess(true);
+                // Optionally save user info
+                localStorage.setItem("user", JSON.stringify(data.user));
+                setTimeout(() => {
+                    navigate('/inventory');
+                }, 800);
+            } else {
+                setErrorMsg(data.message || "Invalid credentials");
+                setIsAuthenticating(false);
+            }
+        } catch (err) {
+            console.error(err);
+            setErrorMsg("Network error. Check if backend is running.");
+            setIsAuthenticating(false);
+        }
     };
 
     return (
@@ -56,6 +76,12 @@ const Login = () => {
                     </div>
 
                     <form onSubmit={handleLogin}>
+
+                        {errorMsg && (
+                            <div className="alert alert-danger bg-danger bg-opacity-25 text-danger border-danger border-opacity-50 py-2 px-3 small rounded-3 mb-3">
+                                {errorMsg}
+                            </div>
+                        )}
 
                         <div className="mb-4">
                             <label className="text-muted small text-uppercase tracking-wider fw-bold mb-2">Email Address</label>

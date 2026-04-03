@@ -1,16 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CarCard from '../components/CarCard';
-import { carsData as mockInventory } from '../data/cars';
+import { carsData } from '../data/cars';
 
 const Inventory = () => {
+    const [allCars, setAllCars] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [makeFilter, setMakeFilter] = useState('Any');
 
-    const allMakes = ['Any', ...Array.from(new Set(mockInventory.map(c => c.make))).sort()];
+    useEffect(() => {
+        const fetchInventory = async () => {
+            try {
+                const response = await fetch("http://localhost:5000/api/inventory");
+                const data = await response.json();
+                if (data.success) {
+                    const standardized = data.cars.map(car => ({
+                        ...car,
+                        fuelType: car.fuel_type || car.fuelType,
+                        image: car.image_url || car.image
+                    }));
+                    setAllCars(standardized);
+                }
+            } catch (err) {
+                console.error("Failed to fetch inventory:", err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
 
-    const filteredCars = mockInventory.filter(car => {
+        fetchInventory();
+    }, []);
+
+    const allMakes = ['Any', ...Array.from(new Set(allCars.map(c => c.make))).sort()];
+
+    const filteredCars = allCars.filter(car => {
         const fuelMatch = filter === 'All' || car.fuelType === filter;
         const makeMatch = makeFilter === 'Any' || car.make === makeFilter;
         return fuelMatch && makeMatch;
@@ -30,7 +55,7 @@ const Inventory = () => {
                             <p className="text-muted lead">Find your next premium vehicle from verified sellers.</p>
                         </div>
                         <div className="col-lg-6">
-                            <div className="d-flex glass rounded-pill p-2 mt-4 mt-lg-0">
+                            <div className="d-flex glass rounded-pill p-2 mt-4 mt-lg-0" style={{ background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(10px)' }}>
                                 <input type="text" className="form-control bg-transparent border-0 text-white shadow-none ps-4" placeholder="Search make, model, or year..." />
                                 <button className="btn btn-primary rounded-pill px-4 fw-bold">Search</button>
                             </div>
@@ -40,7 +65,7 @@ const Inventory = () => {
                     <div className="row g-4">
                         {/* Filter Sidebar */}
                         <div className="col-lg-3">
-                            <div className="glass p-4 rounded-4 sticky-top" style={{ top: '100px' }}>
+                            <div className="glass p-4 rounded-4 sticky-top" style={{ top: '100px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(20px)' }}>
                                 <h5 className="fw-bold mb-4">Filters</h5>
 
                                 <div className="mb-4">
@@ -72,7 +97,7 @@ const Inventory = () => {
                                         onChange={e => setMakeFilter(e.target.value)}
                                     >
                                         {allMakes.map(make => (
-                                            <option key={make} className="text-white bg-dark">{make}</option>
+                                            <option key={make} value={make} className="text-white bg-dark">{make}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -100,13 +125,28 @@ const Inventory = () => {
                                 </select>
                             </div>
 
-                            <div className="row g-4">
-                                {filteredCars.map(car => (
-                                    <div className="col-md-6 col-xl-4" key={car.id}>
-                                        <CarCard car={car} />
-                                    </div>
-                                ))}
-                            </div>
+                            {isLoading ? (
+                                <div className="text-center py-5">
+                                    <div className="spinner-border text-primary" role="status"></div>
+                                    <p className="mt-3 text-muted">Loading premium listings...</p>
+                                </div>
+                            ) : (
+                                <div className="row g-4">
+                                    {filteredCars.map(car => (
+                                        <div className="col-md-6 col-xl-4" key={car.id}>
+                                            <CarCard car={car} />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {!isLoading && filteredCars.length === 0 && (
+                                <div className="text-center py-5 glass rounded-4">
+                                    <i className="bi bi-search display-1 text-muted mb-3 d-block"></i>
+                                    <h4>No vehicles found</h4>
+                                    <p className="text-muted">Try adjusting your filters or search terms.</p>
+                                </div>
+                            )}
                         </div>
                     </div>
 

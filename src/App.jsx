@@ -11,7 +11,13 @@ import CarDetails from './pages/CarDetails';
 import Painting from './pages/Painting';
 import PaintDetails from './pages/PaintDetails';
 import News from './pages/News';
+import Profile from './pages/Profile';
+import Pricing from './pages/Pricing';
+import Payment from './pages/Payment';
+import BankVerification from './pages/BankVerification';
 import ScrollToTop from './components/ScrollToTop';
+
+import MyWarranties from './pages/MyWarranties';
 
 function App() {
   return (
@@ -29,6 +35,11 @@ function App() {
         <Route path="/sell-car" element={<SellCar />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/pricing/:id" element={<Pricing />} />
+        <Route path="/payment/:id" element={<Payment />} />
+        <Route path="/bank-verification/:carId/:bankId" element={<BankVerification />} />
+        <Route path="/my-warranties" element={<MyWarranties />} />
       </Routes>
     </Router>
   );

@@ -165,7 +165,7 @@ const Testimonials = () => {
 
                             <StarRating count={t.rating} />
                             <p className="text-secondary mb-3" style={{ fontSize: '0.85rem', lineHeight: '1.6' }}>{t.quote}</p>
-                            <span className="badge bg-primary bg-opacity-15 text-primary border border-primary border-opacity-25 small rounded-pill px-2 py-1">{t.tag}</span>
+                            <span className="badge bg-primary text-white small rounded-pill px-2 py-1">{t.tag}</span>
                         </motion.div>
                     ))}
                 </div>
@@ -204,7 +204,7 @@ const Testimonials = () => {
 
                             <StarRating count={t.rating} />
                             <p className="text-secondary mb-3" style={{ fontSize: '0.85rem', lineHeight: '1.6' }}>{t.quote}</p>
-                            <span className="badge bg-primary bg-opacity-15 text-primary border border-primary border-opacity-25 small rounded-pill px-2 py-1">{t.tag}</span>
+                            <span className="badge bg-primary text-white small rounded-pill px-2 py-1">{t.tag}</span>
                         </motion.div>
                     ))}
                 </div>

@@ -10,17 +10,37 @@ const SignUp = () => {
     const [password, setPassword] = useState('');
     const [isAuthenticating, setIsAuthenticating] = useState(false);
     const [authSuccess, setAuthSuccess] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
 
-    const handleSignUp = (e) => {
+    const handleSignUp = async (e) => {
         e.preventDefault();
         setIsAuthenticating(true);
+        setErrorMsg('');
 
-        setTimeout(() => {
-            setAuthSuccess(true);
-            setTimeout(() => {
-                navigate('/inventory');
-            }, 800);
-        }, 1500);
+        try {
+            const res = await fetch("http://192.168.1.186:5000/api/signup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, password })
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success) {
+                setAuthSuccess(true);
+                // Save user info for session persistence
+                localStorage.setItem("user", JSON.stringify(data.user || { name, email }));
+                setTimeout(() => {
+                    navigate('/inventory');
+                }, 800);
+            } else {
+                setErrorMsg(data.message || "Registration failed");
+                setIsAuthenticating(false);
+            }
+        } catch (err) {
+            console.error(err);
+            setErrorMsg("Network error. Check if backend is running.");
+            setIsAuthenticating(false);
+        }
     };
 
     return (
@@ -57,6 +77,12 @@ const SignUp = () => {
                     </div>
 
                     <form onSubmit={handleSignUp}>
+
+                        {errorMsg && (
+                            <div className="alert alert-danger bg-danger bg-opacity-25 text-danger border-danger border-opacity-50 py-2 px-3 small rounded-3 mb-3">
+                                {errorMsg}
+                            </div>
+                        )}
 
                         <div className="mb-3">
                             <label className="text-muted small text-uppercase tracking-wider fw-bold mb-2">Full Name</label>

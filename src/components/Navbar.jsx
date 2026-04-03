@@ -1,21 +1,54 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Car, Menu, X, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const navLinks = [
-  { to: '/', label: 'Home', icon: 'bi-house-fill' },
-  { to: '/inventory', label: 'Inventory', icon: 'bi-car-front-fill' },
-  { to: '/explore', label: 'Explore', icon: 'bi-compass-fill' },
-  { to: '/news', label: 'News', icon: 'bi-newspaper' },
-  { to: '/services', label: 'Services', icon: 'bi-tools' },
-  { to: '/painting', label: 'Paint Shop', icon: 'bi-brush-fill', highlight: true },
-  { to: '/sell-car', label: 'Sell My Car', icon: 'bi-tag-fill' },
-];
 
 const Navbar = () => {
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [showWarranties, setShowWarranties] = useState(localStorage.getItem('has_warranties') === 'true');
   const location = useLocation();
+
+  useEffect(() => {
+    // Check for user in localStorage
+    const savedUserStr = localStorage.getItem('user');
+    if (savedUserStr) {
+      const savedUser = JSON.parse(savedUserStr);
+      setUser(savedUser);
+
+      // If we don't know yet, check the backend
+      if (!showWarranties && savedUser.email) {
+        fetch(`http://localhost:5000/api/has-warranties?email=${savedUser.email}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.hasWarranties) {
+              setShowWarranties(true);
+              localStorage.setItem('has_warranties', 'true');
+            }
+          })
+          .catch(err => console.error("Warranty check failed", err));
+      }
+    } else {
+      setUser(null);
+      setShowWarranties(false);
+      localStorage.removeItem('has_warranties');
+    }
+  }, [location.pathname, showWarranties]);
+
+  const baseLinks = [
+    { to: '/', label: 'Home', icon: 'bi-house-fill' },
+    { to: '/inventory', label: 'Inventory', icon: 'bi-car-front-fill' },
+    { to: '/explore', label: 'Explore', icon: 'bi-compass-fill' },
+    { to: '/news', label: 'News', icon: 'bi-newspaper' },
+    { to: '/services', label: 'Services', icon: 'bi-tools' },
+    { to: '/painting', label: 'Paint Shop', icon: 'bi-brush-fill', highlight: true },
+    { to: '/sell-car', label: 'Sell My Car', icon: 'bi-tag-fill' },
+  ];
+
+  const sidebarLinks = showWarranties
+    ? [...baseLinks, { to: '/my-warranties', label: 'My Warranties', icon: 'bi-shield-check-fill' }]
+    : baseLinks;
 
   return (
     <>
@@ -37,6 +70,30 @@ const Navbar = () => {
       >
         {isOpen ? <X size={20} className="text-white" /> : <Menu size={20} className="text-white" />}
       </button>
+
+      {/* Top-Right Profile Initial — only if logged in */}
+      {user && (
+        <Link
+          to="/profile"
+          className="d-flex align-items-center justify-content-center position-fixed z-3 border border-primary border-opacity-25 glass shadow text-decoration-none"
+          style={{
+            top: '20px',
+            right: '25px',
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            zIndex: 1050,
+            backgroundColor: 'rgba(227, 24, 55, 0.15)',
+            backdropFilter: 'blur(12px)',
+            color: 'var(--primary)',
+            fontWeight: '900',
+            fontSize: '1.2rem',
+            transition: 'all 0.3s ease',
+          }}
+        >
+          {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+        </Link>
+      )}
 
       {/* Overlay backdrop on mobile */}
       <AnimatePresence>
@@ -80,7 +137,7 @@ const Navbar = () => {
         {/* Nav Links */}
         <nav className="flex-grow-1 py-3 px-2">
           <p className="text-muted px-3 mb-2 small fw-bold text-uppercase" style={{ letterSpacing: '2px', fontSize: '0.65rem' }}>Menu</p>
-          {navLinks.map((link) => {
+          {sidebarLinks.map((link) => {
             const active = location.pathname === link.to;
             return (
               <Link
@@ -88,10 +145,10 @@ const Navbar = () => {
                 to={link.to}
                 onClick={() => setIsOpen(false)}
                 className={`d-flex align-items-center gap-3 px-3 py-2 mb-1 rounded-3 text-decoration-none fw-semibold small transition ${active
-                    ? 'bg-primary text-dark'
-                    : link.highlight
-                      ? 'text-warning'
-                      : 'text-secondary'
+                  ? 'bg-primary text-dark'
+                  : link.highlight
+                    ? 'text-warning'
+                    : 'text-secondary'
                   }`}
                 style={{ transition: 'all 0.2s' }}
               >
@@ -104,16 +161,40 @@ const Navbar = () => {
         </nav>
 
         {/* Bottom Profile */}
-        <div className="p-4 border-top border-secondary border-opacity-25">
-          <Link to="/login" onClick={() => setIsOpen(false)} className="d-flex align-items-center gap-3 text-decoration-none">
-            <div className="rounded-circle bg-secondary bg-opacity-25 border border-secondary border-opacity-50 d-flex align-items-center justify-content-center" style={{ width: '38px', height: '38px' }}>
-              <i className="bi bi-person text-white"></i>
+        <div className="p-4 border-top border-secondary border-opacity-25 mt-auto">
+          {user ? (
+            <div className="d-flex align-items-center gap-3">
+              <div
+                className="rounded-circle bg-primary bg-opacity-25 border border-primary border-opacity-50 d-flex align-items-center justify-content-center text-primary fw-bold"
+                style={{ width: '38px', height: '38px', fontSize: '1.1rem' }}
+              >
+                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+              </div>
+              <div className="flex-grow-1 overflow-hidden">
+                <p className="text-white mb-0 small fw-bold text-truncate">{user.name || 'User'}</p>
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('user');
+                    setUser(null);
+                  }}
+                  className="btn btn-link p-0 text-muted text-decoration-none"
+                  style={{ fontSize: '0.7rem' }}
+                >
+                  Sign Out
+                </button>
+              </div>
             </div>
-            <div>
-              <p className="text-white mb-0 small fw-bold">My Account</p>
-              <p className="text-muted mb-0" style={{ fontSize: '0.7rem' }}>Login or Sign Up</p>
-            </div>
-          </Link>
+          ) : (
+            <Link to="/login" onClick={() => setIsOpen(false)} className="d-flex align-items-center gap-3 text-decoration-none group">
+              <div className="rounded-circle bg-secondary bg-opacity-25 border border-secondary border-opacity-50 d-flex align-items-center justify-content-center transition-all group-hover:bg-primary" style={{ width: '38px', height: '38px' }}>
+                <i className="bi bi-person text-white"></i>
+              </div>
+              <div>
+                <p className="text-white mb-0 small fw-bold">My Account</p>
+                <p className="text-muted mb-0" style={{ fontSize: '0.7rem' }}>Login or Sign Up</p>
+              </div>
+            </Link>
+          )}
         </div>
       </motion.aside>
 
