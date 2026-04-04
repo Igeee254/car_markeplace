@@ -19,7 +19,8 @@ const Navbar = () => {
 
       // If we don't know yet, check the backend
       if (!showWarranties && savedUser.email) {
-        fetch(`http://localhost:5000/api/has-warranties?email=${savedUser.email}`)
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+        fetch(`${apiBase}/api/has-warranties?email=${savedUser.email}`)
           .then(res => res.json())
           .then(data => {
             if (data.hasWarranties) {

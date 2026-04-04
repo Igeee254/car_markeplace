@@ -20,7 +20,8 @@ const MyWarranties = () => {
 
         const fetchWarranties = async () => {
             try {
-                const response = await fetch(`http://localhost:5000/api/my-warranties?email=${savedUser.email}`);
+                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+                const response = await fetch(`${apiBase}/api/my-warranties?email=${savedUser.email}`);
                 const data = await response.json();
                 if (data.success) {
                     setWarranties(data.warranties);
