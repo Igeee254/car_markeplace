@@ -16,14 +16,15 @@ import Pricing from './pages/Pricing';
 import Payment from './pages/Payment';
 import BankVerification from './pages/BankVerification';
 import ScrollToTop from './components/ScrollToTop';
-
 import MyWarranties from './pages/MyWarranties';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
     <Router>
       <ScrollToTop />
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />
         <Route path="/explore" element={<Explore />} />
@@ -32,14 +33,16 @@ function App() {
         <Route path="/painting/:id" element={<PaintDetails />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/car/:id" element={<CarDetails />} />
-        <Route path="/sell-car" element={<SellCar />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/pricing/:id" element={<Pricing />} />
-        <Route path="/payment/:id" element={<Payment />} />
-        <Route path="/bank-verification/:carId/:bankId" element={<BankVerification />} />
-        <Route path="/my-warranties" element={<MyWarranties />} />
+
+        {/* Protected routes — must be logged in */}
+        <Route path="/sell-car" element={<ProtectedRoute><SellCar /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/pricing/:id" element={<ProtectedRoute><Pricing /></ProtectedRoute>} />
+        <Route path="/payment/:id" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
+        <Route path="/bank-verification/:carId/:bankId" element={<ProtectedRoute><BankVerification /></ProtectedRoute>} />
+        <Route path="/my-warranties" element={<ProtectedRoute><MyWarranties /></ProtectedRoute>} />
       </Routes>
     </Router>
   );

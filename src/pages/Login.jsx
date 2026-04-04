@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import teslaHero from '../assets/tesla_style_hero_1775154304167.png';
+
 
 const Login = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.from || '/inventory';
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -17,7 +21,8 @@ const Login = () => {
         setErrorMsg('');
 
         try {
-            const res = await fetch("http://192.168.1.186:5000/api/login", {
+            const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+            const res = await fetch(`${apiBase}/api/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })
@@ -29,7 +34,7 @@ const Login = () => {
                 // Optionally save user info
                 localStorage.setItem("user", JSON.stringify(data.user));
                 setTimeout(() => {
-                    navigate('/inventory');
+                    navigate(returnTo);
                 }, 800);
             } else {
                 setErrorMsg(data.message || "Invalid credentials");

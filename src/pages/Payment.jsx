@@ -76,8 +76,8 @@ const Payment = () => {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        user_id: savedUser?.id || 1,
-                        user_email: savedUser?.email || "guest@automarket.com",
+                        user_id: savedUser.id,
+                        user_email: savedUser.email,
                         car_id: parseInt(id),
                         amount: car.price,
                         method: "card",
