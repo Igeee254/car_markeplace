@@ -17,6 +17,7 @@ def setup_cloud_db():
             password="REPLACE_WITH_YOUR_AIVEN_PASSWORD", # <-- PUT YOUR PASSWORD HERE
             port=25286,
             database="defaultdb",
+            charset='utf8mb4',
             cursorclass=pymysql.cursors.DictCursor
         )
         cursor = db.cursor()
@@ -91,16 +92,38 @@ def setup_cloud_db():
         # 5. Seed Showcase Cars
         print("Seeding Showcase Cars...")
         cars = [
-            (101, 'Tesla', 'Model S Plaid', 2024, 12500000.00, 0, 'Electric', 'Tri-Motor All-Wheel Drive. 1,020 hp. 0-60 mph in 1.99s.', 'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&q=80'),
-            (102, 'Porsche', '911 GT3 RS', 2024, 32000000.00, 50, 'Petrol', 'Uncompromisingly designed for maximum performance. 525 hp.', 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80'),
-            (103, 'BMW', 'M4 Competition', 2023, 14500000.00, 1200, 'Petrol', 'High-performance M TwinPower Turbo inline 6-cylinder engine. 510 hp.')
+            {
+                "id": 101, "make": "Tesla", "model": "Model S Plaid", "year": 2024, 
+                "price": 12500000.00, "mileage": 0, "fuel_type": "Electric", 
+                "description": "Tri-Motor All-Wheel Drive. 1,020 hp. 0-60 mph in 1.99s.",
+                "image_url": "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&q=80"
+            },
+            {
+                "id": 102, "make": "Porsche", "model": "911 GT3 RS", "year": 2024, 
+                "price": 32000000.00, "mileage": 50, "fuel_type": "Petrol", 
+                "description": "Uncompromisingly designed for maximum performance. 525 hp.",
+                "image_url": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80"
+            },
+            {
+                "id": 103, "make": "BMW", "model": "M4 Competition", "year": 2023, 
+                "price": 14500000.00, "mileage": 1200, "fuel_type": "Petrol", 
+                "description": "High-performance M TwinPower Turbo inline 6-cylinder engine. 510 hp.",
+                "image_url": "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&q=80"
+            }
         ]
         
+        insert_query = """
+            INSERT INTO inventory 
+            (id, make, model, year, price, mileage, fuel_type, description, image_url, status) 
+            VALUES (%(id)s, %(make)s, %(model)s, %(year)s, %(price)s, %(mileage)s, %(fuel_type)s, %(description)s, %(image_url)s, 'available')
+            ON DUPLICATE KEY UPDATE status = 'available'
+        """
+
         for car in cars:
-            cursor.execute("INSERT IGNORE INTO inventory (id, make, model, year, price, mileage, fuel_type, description, image_url) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)", car)
+            cursor.execute(insert_query, car)
 
         db.commit()
-        print("\nSUCCESS! Your Aiven Cloud Database is fully initialized and seeded. 🏎️💨🏆")
+        print("\nSUCCESS! Your Aiven Cloud Database is fully initialized and seeded.")
 
     except Exception as err:
         print(f"\nError: {err}")
