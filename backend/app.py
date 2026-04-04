@@ -9,9 +9,16 @@ from dotenv import load_dotenv
 
 load_dotenv() # Load from .env if present
 
-app = Flask(__name__)
-# Enable CORS so the React frontend can talk to this backend
-CORS(app)
+# Enable CORS explicitly for your Vercel domain
+cors_origins = [
+    "https://car-markeplace.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:5175",
+    "http://localhost:4173",
+    "http://localhost:5000"
+]
+CORS(app, origins=cors_origins)
 
 # In-memory store to track IPs to prevent double-calling/spam (Security)
 request_history = {}
@@ -34,14 +41,19 @@ def secure_rate_limit(seconds):
 
 def get_db_connection():
     # Use environment variables for cloud, fallback to localhost/root for XAMPP
-    return pymysql.connect(
-        host=os.environ.get('DB_HOST', 'localhost'),
-        user=os.environ.get('DB_USER', 'root'),
-        password=os.environ.get('DB_PASSWORD', ''),
-        database=os.environ.get('DB_NAME', 'car_marketplace'),
-        port=int(os.environ.get('DB_PORT', 3306)),
-        cursorclass=pymysql.cursors.DictCursor
-    )
+    try:
+        return pymysql.connect(
+            host=os.environ.get('DB_HOST', 'localhost'),
+            user=os.environ.get('DB_USER', 'root'),
+            password=os.environ.get('DB_PASSWORD', ''),
+            database=os.environ.get('DB_NAME', 'car_marketplace'),
+            port=int(os.environ.get('DB_PORT', 3306)),
+            cursorclass=pymysql.cursors.DictCursor,
+            ssl={'ca': None} # REQUIRED FOR AIVEN CLOUD
+        )
+    except Exception as e:
+        print(f"CRITICAL: DB Connection Failed: {e}")
+        raise e
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
