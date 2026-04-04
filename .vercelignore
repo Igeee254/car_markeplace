@@ -1,0 +1,10 @@
+# Ignore the backend folder for Vercel (handled by Render)
+backend/
+cloud_setup.py
+requirements.txt
+Procfile
+exclude.txt
+.git/
+node_modules/
+dist/
+dev-dist/
