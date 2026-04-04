@@ -1,27 +1,35 @@
-import pymysql
+import mysql.connector
 import os
+import urllib.parse as urlparse
 
-# 1. PASTE YOUR AIVEN SERVICE URI BELOW:
-AIVEN_URI = "mysql://avnadmin:PASSWORD@mysql-176c4193-amstrongmutethia-edd1.d.aivencloud.com:25286/defaultdb?ssl-mode=REQUIRED"
+# PASTE YOUR AIVEN SERVICE URI BELOW:
+# (Find this on your Aiven Dashboard under 'Connection Information')
+AIVEN_URI = "mysql://avnadmin:PASTE_PASSWORD_HERE@mysql-176c4193-amstrongmutethia-edd1.d.aivencloud.com:25286/defaultdb?ssl-mode=REQUIRED"
 
 def setup_cloud_db():
     try:
-        # Extract connection details from URI (manually or via parse, but let's keep it simple)
-        # URI looks like: mysql://user:pass@host:port/dbname?ssl-mode=REQUIRED
-        print("Connecting to Aiven MySQL...")
+        print("Connecting to Aiven MySQL (using mysql-connector)...")
         
-        # Aiven Details from your screenshot
-        db = pymysql.connect(
-            host="mysql-176c4193-amstrongmutethia-edd1.d.aivencloud.com",
-            user="avnadmin",
-            password="REPLACE_WITH_YOUR_AIVEN_PASSWORD", # <-- PUT YOUR PASSWORD HERE
-            port=25286,
-            database="defaultdb",
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor,
-            ssl={'ca': None}
+        # Parse the URI
+        url = urlparse.urlparse(AIVEN_URI)
+        host = url.hostname
+        port = url.port
+        user = url.username
+        password = url.password
+        db_name = url.path[1:]
+
+        print(f"Connecting to {host}:{port}...")
+        
+        db = mysql.connector.connect(
+            host=host,
+            user=user,
+            password=password,
+            port=port,
+            database=db_name,
+            ssl_disabled=False # REQUIRED FOR AIVEN
         )
-        cursor = db.cursor()
+        cursor = db.cursor(dictionary=True)
+        print("Connected! Creating Tables...")
         
         print("Connected! Creating Tables...")
 

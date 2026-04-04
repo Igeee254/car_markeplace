@@ -49,7 +49,7 @@ def get_db_connection():
             database=os.environ.get('DB_NAME', 'car_marketplace'),
             port=int(os.environ.get('DB_PORT', 3306)),
             cursorclass=pymysql.cursors.DictCursor,
-            ssl={'ca': None} # REQUIRED FOR AIVEN CLOUD
+            ssl={'ssl': {}} # Aiven expects an SSL dictionary
         )
     except Exception as e:
         print(f"CRITICAL: DB Connection Failed: {e}")
