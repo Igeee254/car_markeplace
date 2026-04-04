@@ -9,6 +9,8 @@ from dotenv import load_dotenv
 
 load_dotenv() # Load from .env if present
 
+app = Flask(__name__)
+
 # Enable CORS explicitly for your Vercel domain
 cors_origins = [
     "https://car-markeplace.vercel.app",
