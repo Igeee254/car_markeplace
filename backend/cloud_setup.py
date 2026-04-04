@@ -18,7 +18,8 @@ def setup_cloud_db():
             port=25286,
             database="defaultdb",
             charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor
+            cursorclass=pymysql.cursors.DictCursor,
+            ssl={'ca': None}
         )
         cursor = db.cursor()
         
@@ -115,13 +116,17 @@ def setup_cloud_db():
         insert_query = """
             INSERT INTO inventory 
             (id, make, model, year, price, mileage, fuel_type, description, image_url, status) 
-            VALUES (%(id)s, %(make)s, %(model)s, %(year)s, %(price)s, %(mileage)s, %(fuel_type)s, %(description)s, %(image_url)s, 'available')
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'available')
             ON DUPLICATE KEY UPDATE status = 'available'
         """
 
         for car in cars:
-            cursor.execute(insert_query, car)
-
+            vals = (
+                car["id"], car["make"], car["model"], car["year"], 
+                car["price"], car["mileage"], car["fuel_type"], 
+                car["description"], car["image_url"]
+            )
+            cursor.execute(insert_query, vals)
         db.commit()
         print("\nSUCCESS! Your Aiven Cloud Database is fully initialized and seeded.")
 
