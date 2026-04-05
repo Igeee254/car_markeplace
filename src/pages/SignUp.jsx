@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import teslaHero from '../assets/tesla_style_hero_1775154304167.png';
 
+import { API_BASE_URL } from '../config';
+
 const SignUp = () => {
     const navigate = useNavigate();
     const [name, setName] = useState('');
@@ -18,7 +20,7 @@ const SignUp = () => {
         setErrorMsg('');
 
         try {
-            const res = await fetch("http://192.168.1.186:5000/api/signup", {
+            const res = await fetch(`${API_BASE_URL}/api/signup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name, email, password })

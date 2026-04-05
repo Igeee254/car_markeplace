@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { motion, AnimatePresence } from 'framer-motion';
+import { API_BASE_URL } from '../config';
 
 const MyWarranties = () => {
     const navigate = useNavigate();
@@ -20,8 +20,7 @@ const MyWarranties = () => {
 
         const fetchWarranties = async () => {
             try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                const response = await fetch(`${apiBase}/api/my-warranties?email=${savedUser.email}`);
+                const response = await fetch(`${API_BASE_URL}/api/my-warranties?email=${savedUser.email}`);
                 const data = await response.json();
                 if (data.success) {
                     setWarranties(data.warranties);
@@ -129,6 +128,36 @@ const MyWarranties = () => {
 
                                             <div className="mb-4">
                                                 <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                                                    <i className="bi bi-shield-lock text-success"></i> Insurance Details
+                                                </h6>
+                                                <div className="p-3 bg-black bg-opacity-25 rounded-3 border border-secondary border-opacity-10">
+                                                    <div className="d-flex justify-content-between mb-2">
+                                                        <span className="text-muted small">Provider</span>
+                                                        <span className="small fw-bold">{warranty.insurance_company}</span>
+                                                    </div>
+                                                    <div className="d-flex justify-content-between">
+                                                        <span className="text-muted small">Policy No.</span>
+                                                        <span className="small fw-bold text-primary">{warranty.insurance_policy_no}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="mb-4">
+                                                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                                                    <i className="bi bi-calendar-check text-info"></i> Service Schedule
+                                                </h6>
+                                                <div className="p-3 bg-black bg-opacity-25 rounded-3 border border-secondary border-opacity-10">
+                                                    <div className="d-flex justify-content-between">
+                                                        <span className="text-muted small">Next Service Due</span>
+                                                        <span className="small fw-bold text-info">
+                                                            {new Date(warranty.service_due_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="mb-4">
+                                                <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
                                                     <i className="bi bi-stars text-warning"></i> Inclusive Services
                                                 </h6>
                                                 <div className="d-flex flex-wrap gap-2">
@@ -138,6 +167,11 @@ const MyWarranties = () => {
                                                         </span>
                                                     ))}
                                                 </div>
+                                            </div>
+                                            <div className="mb-3 text-center">
+                                                <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 p-2 small w-100">
+                                                    <i className="bi bi-check-circle-fill me-2"></i> Comprehensive Insurance Active
+                                                </span>
                                             </div>
 
                                             <div className="mt-5 d-grid">

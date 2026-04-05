@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { carsData as mockCars } from '../data/cars';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { API_BASE_URL } from '../config';
 
 const banks = [
     { id: 'kcb', name: 'KCB Bank', icon: 'bi-bank', color: '#00843D' },
@@ -29,12 +30,45 @@ const Payment = () => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [paymentStatus, setPaymentStatus] = useState('idle'); // idle, processing, notifying, success
     const [showMobileNotify, setShowMobileNotify] = useState(false);
+    const [cardDetails, setCardDetails] = useState({ bank: '', brand: '', type: '' });
+
+    useEffect(() => {
+        // Autofill name from profile if available
+        const savedUser = JSON.parse(localStorage.getItem('user'));
+        if (savedUser && savedUser.name) {
+            setCardName(savedUser.name.toUpperCase());
+        }
+    }, []);
+
+    // BIN LOOKUP (First 6 digits)
+    useEffect(() => {
+        const bin = accountOrCardNumber.replace(/\s/g, '').substring(0, 6);
+        if (bin.length === 6) {
+            const fetchBinData = async () => {
+                try {
+                    const res = await fetch(`https://lookup.binlist.net/${bin}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        setCardDetails({
+                            bank: data.bank?.name || '',
+                            brand: data.scheme || '',
+                            type: data.type || ''
+                        });
+                    }
+                } catch (e) {
+                    console.error("BIN Lookup failed (CORS or rate limit):", e);
+                }
+            };
+            fetchBinData();
+        } else if (bin.length < 6) {
+            setCardDetails({ bank: '', brand: '', type: '' });
+        }
+    }, [accountOrCardNumber]);
 
     useEffect(() => {
         const fetchCar = async () => {
             try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                const response = await fetch(`${apiBase}/api/car/${id}`);
+                const response = await fetch(`${API_BASE_URL}/api/car/${id}`);
                 const data = await response.json();
                 if (data.success) {
                     setCar(data.car);
@@ -62,39 +96,68 @@ const Payment = () => {
             navigate(`/bank-verification/${id}/${selectedBank.id}`);
         } else {
             setIsProcessing(true);
-            setPaymentStatus('processing');
 
-            // DETECT CARD TYPE
-            const firstDigit = accountOrCardNumber.charAt(0);
-            const cardType = firstDigit === '4' ? "Visa" : (firstDigit === '5' ? "Mastercard" : "Credit Card");
+            // INTASEND INTEGRATION
+            if (window.IntaSend) {
+                const savedUser = JSON.parse(localStorage.getItem('user')) || { id: 1, email: 'guest@automarket.com', name: 'Guest User' };
 
-            // SAVE TRANSACTION TO BACKEND (CARD)
-            const savedUser = JSON.parse(localStorage.getItem('user'));
-            try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                await fetch(`${apiBase}/api/transaction`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        user_id: savedUser.id,
-                        user_email: savedUser.email,
-                        car_id: parseInt(id),
-                        amount: car.price,
-                        method: "card",
-                        bank_name: cardType,
-                        account_number: accountOrCardNumber,
-                        receiver_account: `AutoMarket Global - ${cardType} Settlement`
-                    })
+                const intasend = new window.IntaSend({
+                    publicAPIKey: "ISPubKey_live_831822d1-9919-4c7d-8576-c628637d06f8",
+                    live: false
                 });
-            } catch (err) {
-                console.error("Failed to save transaction:", err);
-            }
 
-            // SIMULATE BANK DELAY AND THEN SHOW MOBILE NOTIFICATION
-            setTimeout(() => {
+                intasend.on("COMPLETE", async (results) => {
+                    console.log("Payment Complete:", results);
+
+                    // VERIFY PAYMENT ON BACKEND
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/api/verify-payment`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                invoice_id: results.invoice.invoice_id,
+                                user_id: savedUser.id,
+                                user_email: savedUser.email,
+                                car_id: parseInt(id),
+                                amount: car.price
+                            })
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            setPaymentStatus('success');
+                            localStorage.setItem('has_warranties', 'true');
+                        } else {
+                            alert("Verification failed: " + data.message);
+                        }
+                    } catch (err) {
+                        console.error("Verification error:", err);
+                        alert("Payment successful but verification failed. Please contact support.");
+                    } finally {
+                        setIsProcessing(false);
+                    }
+                })
+                    .on("FAILED", (results) => {
+                        console.log("Payment Failed:", results);
+                        setIsProcessing(false);
+                        alert("Payment failed. Please try again.");
+                    })
+                    .on("IN-PROGRESS", () => {
+                        setPaymentStatus('processing');
+                    });
+
+                // Trigger the checkout
+                intasend.run({
+                    amount: car.price,
+                    currency: "KES",
+                    email: savedUser.email,
+                    first_name: savedUser.name.split(' ')[0],
+                    last_name: savedUser.name.split(' ')[1] || '',
+                    phone_number: accountOrCardNumber // Assuming they might have put phone in the account field for M-Pesa
+                });
+            } else {
+                alert("Payment gateway not loaded. Please check your internet connection.");
                 setIsProcessing(false);
-                setShowMobileNotify(true);
-            }, 2500);
+            }
         }
     };
 
@@ -225,8 +288,11 @@ const Payment = () => {
                                                                     border: '1px solid rgba(255,255,255,0.1)'
                                                                 }}>
                                                                 <div className="d-flex justify-content-between align-items-start mb-4">
-                                                                    <div className="chip bg-warning bg-opacity-50 rounded-2" style={{ width: '45px', height: '35px' }}></div>
-                                                                    <i className={`bi ${accountOrCardNumber.startsWith('4') ? 'bi-visa' : (accountOrCardNumber.startsWith('5') ? 'bi-credit-card-2-front' : 'bi-credit-card')} text-white fs-1 lh-1`}></i>
+                                                                    <div>
+                                                                        <div className="chip bg-warning bg-opacity-50 rounded-2 mb-2" style={{ width: '45px', height: '35px' }}></div>
+                                                                        <div className="text-white-50 small text-uppercase fw-bold" style={{ fontSize: '10px' }}>{cardDetails.bank || 'World Bank'}</div>
+                                                                    </div>
+                                                                    <i className={`bi ${cardDetails.brand.toLowerCase() === 'visa' ? 'bi-visa' : (cardDetails.brand.toLowerCase() === 'mastercard' ? 'bi-credit-card-2-front' : 'bi-credit-card')} text-white fs-1 lh-1`}></i>
                                                                 </div>
                                                                 <div className="fs-4 tracking-card fw-bold mb-3 font-monospace">
                                                                     {accountOrCardNumber || '•••• •••• •••• ••••'}

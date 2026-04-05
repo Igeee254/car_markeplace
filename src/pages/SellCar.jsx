@@ -4,6 +4,8 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 
+import { API_BASE_URL } from '../config';
+
 const SellCar = () => {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
@@ -63,7 +65,7 @@ const SellCar = () => {
         setMessage('');
 
         try {
-            const response = await fetch("http://192.168.1.186:5000/api/list-car", {
+            const response = await fetch(`${API_BASE_URL}/api/list-car`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

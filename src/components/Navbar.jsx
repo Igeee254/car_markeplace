@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Car, Menu, X, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { API_BASE_URL } from '../config';
 
 
 const Navbar = () => {
@@ -19,8 +20,7 @@ const Navbar = () => {
 
       // If we don't know yet, check the backend
       if (!showWarranties && savedUser.email) {
-        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-        fetch(`${apiBase}/api/has-warranties?email=${savedUser.email}`)
+        fetch(`${API_BASE_URL}/api/has-warranties?email=${savedUser.email}`)
           .then(res => res.json())
           .then(data => {
             if (data.hasWarranties) {

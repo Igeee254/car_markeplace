@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { carsData } from '../data/cars';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { API_BASE_URL } from '../config';
 
 const bankBranding = {
     kcb: { name: 'KCB Bank', color: '#00843D', accent: '#FFD700', logo: 'bi-bank', desc: 'Secure Online Banking' },
@@ -28,8 +29,7 @@ const BankVerification = () => {
     useEffect(() => {
         const fetchCar = async () => {
             try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                const response = await fetch(`${apiBase}/api/car/${carId}`);
+                const response = await fetch(`${API_BASE_URL}/api/car/${carId}`);
                 const data = await response.json();
                 if (data.success) {
                     setCar(data.car);
@@ -66,8 +66,7 @@ const BankVerification = () => {
         const savedUser = JSON.parse(localStorage.getItem('user'));
 
         try {
-            const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-            await fetch(`${apiBase}/api/transaction`, {
+            await fetch(`${API_BASE_URL}/api/transaction`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

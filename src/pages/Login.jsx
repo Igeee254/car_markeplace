@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import teslaHero from '../assets/tesla_style_hero_1775154304167.png';
 
+import { API_BASE_URL } from '../config';
 
 const Login = () => {
     const navigate = useNavigate();
@@ -21,8 +22,7 @@ const Login = () => {
         setErrorMsg('');
 
         try {
-            const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-            const res = await fetch(`${apiBase}/api/login`, {
+            const res = await fetch(`${API_BASE_URL}/api/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })

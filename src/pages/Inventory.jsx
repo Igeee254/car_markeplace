@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CarCard from '../components/CarCard';
-import { carsData } from '../data/cars';
+import { API_BASE_URL } from '../config';
 
 const Inventory = () => {
     const [allCars, setAllCars] = useState([]);
@@ -13,8 +13,7 @@ const Inventory = () => {
     useEffect(() => {
         const fetchInventory = async () => {
             try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                const response = await fetch(`${apiBase}/api/inventory`);
+                const response = await fetch(`${API_BASE_URL}/api/inventory`);
                 const data = await response.json();
                 if (data.success) {
                     const standardized = data.cars.map(car => ({

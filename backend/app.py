@@ -5,6 +5,8 @@ import pymysql
 import time
 from functools import wraps
 import os
+from datetime import datetime, timedelta
+import requests
 from dotenv import load_dotenv
 
 load_dotenv() # Load from .env if present
@@ -167,22 +169,103 @@ def create_transaction():
             # 2. AUTOMATICALLY CREATE WARRANTY
             # Calculate duration: 5 years for premium cars (> 10M), 3 years for others
             years = 5 if float(amount) >= 10000000 else 3
-            end_date = datetime.now() + timedelta(days=years*365)
+            end_date = (datetime.now() + timedelta(days=years*365)).strftime('%Y-%m-%d')
+            service_due_date = (datetime.now() + timedelta(days=180)).strftime('%Y-%m-%d') # 6 months
             
             benefits = "Free Oil Changes, Full Brake Inspection, Tire Rotation, Battery Diagnostic, 24/7 Roadside Assistance"
-            
-            sql_warranty = "INSERT INTO warranties (user_id, user_email, car_id, transaction_id, end_date, benefits, status) VALUES (%s, %s, %s, %s, %s, %s, %s)"
-            cursor.execute(sql_warranty, (user_id, user_email, car_id, transaction_id, end_date, benefits, 'active'))
+            insurance_company = "AutoMarket Premium Insurance"
+            insurance_policy = f"AM-POL-{transaction_id}"
+
+            sql_warranty = """
+                INSERT INTO warranties (user_id, user_email, car_id, transaction_id, end_date, benefits, status, insurance_company, insurance_policy_no, service_due_date) 
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            cursor.execute(sql_warranty, (user_id, user_email, car_id, transaction_id, end_date, benefits, 'active', insurance_company, insurance_policy, service_due_date))
+
+            # 3. MARK CAR AS SOLD
+            cursor.execute("UPDATE inventory SET status = 'sold' WHERE id = %s", (car_id,))
 
             conn.commit()
             return jsonify({
                 "success": True,
-                "message": "Transaction recorded and Warranty activated!",
+                "message": "Transaction recorded, Car marked as SOLD, and Warranty activated!",
                 "transaction_id": transaction_id,
                 "warranty_period": f"{years} Years"
             }), 201
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+    finally:
+        if 'conn' in locals():
+            conn.close()
+
+@app.route('/api/verify-payment', methods=['POST'])
+@secure_rate_limit(2)
+def verify_payment():
+    data = request.json
+    invoice_id = data.get('invoice_id')
+    user_id = data.get('user_id', 1)
+    user_email = data.get('user_email')
+    car_id = data.get('car_id')
+    amount = data.get('amount')
+
+    if not invoice_id:
+        return jsonify({"success": False, "message": "Invoice ID is required"}), 400
+
+    # INTASEND VERIFICATION (Sandbox vs Live)
+    is_live = os.environ.get('INTASEND_LIVE', 'false').lower() == 'true'
+    api_url = f"https://{'payment' if is_live else 'sandbox'}.intasend.com/api/v1/payment/status/"
+    token = os.environ.get('INTASEND_SECRET_KEY')
+
+    if not token:
+        # Fallback for demo purposes if no key provided yet
+        print("WARNING: INTASEND_SECRET_KEY not found in .env")
+        return jsonify({"success": False, "message": "Server configuration error: Missing Secret Key"}), 500
+
+    try:
+        # Check status with IntaSend
+        response = requests.post(api_url, json={"invoice_id": invoice_id}, headers={
+            "Authorization": f"Bearer {token}"
+        })
+        res_data = response.json()
+
+        # If payment is successful, record it
+        if res_data.get('invoice', {}).get('state') == 'COMPLETE':
+            # Record in our DB
+            conn = get_db_connection()
+            with conn.cursor() as cursor:
+                # 1. Record Transaction
+                sql_trans = "INSERT INTO transactions (user_id, user_email, car_id, amount, method, bank_name, masked_account, receiver_account, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                cursor.execute(sql_trans, (user_id, user_email, car_id, amount, "card", "IntaSend Inline", invoice_id, "AutoMarket Settlement", "Success"))
+                transaction_id = cursor.lastrowid
+
+                # 2. Add Warranty
+                years = 5 if float(amount) >= 10000000 else 3
+                end_date = (datetime.now() + timedelta(days=years*365)).strftime('%Y-%m-%d')
+                service_due_date = (datetime.now() + timedelta(days=180)).strftime('%Y-%m-%d')
+                benefits = "Free Oil Changes, Full Brake Inspection, 24/7 Roadside Assistance"
+                insurance_company = "AutoMarket Premium Insurance"
+                insurance_policy = f"AM-POL-{invoice_id}"
+
+                sql_warranty = """
+                    INSERT INTO warranties (user_id, user_email, car_id, transaction_id, end_date, benefits, status, insurance_company, insurance_policy_no, service_due_date) 
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """
+                cursor.execute(sql_warranty, (user_id, user_email, car_id, transaction_id, end_date, benefits, 'active', insurance_company, insurance_policy, service_due_date))
+
+                # 3. MARK CAR AS SOLD
+                cursor.execute("UPDATE inventory SET status = 'sold' WHERE id = %s", (car_id,))
+
+                conn.commit()
+                return jsonify({
+                    "success": True, 
+                    "message": "Payment verified, Car marked as SOLD, and Warranty activated!",
+                    "transaction_id": transaction_id
+                }), 200
+        else:
+            return jsonify({"success": False, "message": "Payment not completed or failed.", "status": res_data.get('invoice', {}).get('state')}), 400
+
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
     finally:
         if 'conn' in locals():
             conn.close()

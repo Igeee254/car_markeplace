@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { carsData as mockCars } from '../data/cars';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { API_BASE_URL } from '../config';
 
 const CarDetails = () => {
     const { id } = useParams();
@@ -13,8 +14,7 @@ const CarDetails = () => {
     useEffect(() => {
         const fetchCar = async () => {
             try {
-                const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-                const response = await fetch(`${apiBase}/api/car/${id}`);
+                const response = await fetch(`${API_BASE_URL}/api/car/${id}`);
                 const data = await response.json();
                 if (data.success) {
                     const dbCar = data.car;
